@@ -1,0 +1,23 @@
+FROM golang:1.21-alpine AS builder
+
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+RUN go build -o coordinator ./cmd/coordinator
+
+FROM alpine:latest
+WORKDIR /app
+# Install ZFS tools and Docker client if we want to shell out (optional, but our code uses exec)
+# RUN apk add --no-cache zfs docker-cli 
+# Note: In a real "DinD" or sibling docker setup, we might need the client binary if we exec `docker` CLI
+# But our code uses the Docker SDK, so we don't strictly need the `docker` binary unless we exec it.
+# However, we DO exec `zfs`. Alpine might not have zfs tools easily available without edge repos.
+# For this MVP, we will assume the ZFSManager might fail inside this container unless we mount the zfs binary or install it.
+# We'll stick to a basic image.
+
+COPY --from=builder /app/coordinator .
+
+EXPOSE 8080
+CMD ["./coordinator"]

@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  # The Core Orchestrator
+  coordinator:
+    build: 
+      context: .
+      dockerfile: Dockerfile.coordinator
+    container_name: stagefast-coordinator
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Mount ZFS datasets if available on host
+      # - /stagefast:/stagefast 
+    environment:
+      - REDIS_ADDR=redis:6379
+      - DOCKER_API_VERSION=1.41
+      - TRAEFIK_API_URL=http://traefik:8080
+    depends_on:
+      - redis
+      - traefik
+    networks:
+      - stagefast-mgmt
+
+  # State Store & Message Bus
+  redis:
+    image: redis:alpine
+    container_name: stagefast-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - stagefast-mgmt
+
+  # Dynamic Reverse Proxy
+  traefik:
+    image: traefik:v2.10
+    container_name: stagefast-proxy
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.redis=true"
+      - "--providers.redis.endpoints=redis:6379"
+      - "--entrypoints.web.address=:80"
+    ports:
+      - "80:80"
+      - "8080:8080" # Dashboard
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - redis
+    networks:
+      - stagefast-mgmt
+
+  # Template Database (The Source of Truth)
+  # In a real setup, this data dir would be a ZFS dataset
+  template-db:
+    image: postgres:15-alpine
+    container_name: stagefast-template-db
+    environment:
+      POSTGRES_PASSWORD: template_pass
+      POSTGRES_DB: template_db
+    networks:
+      - stagefast-mgmt
+
+networks:
+  stagefast-mgmt:
+    driver: bridge
