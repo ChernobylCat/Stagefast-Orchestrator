@@ -1,57 +1,34 @@
-# Static Viking - StageFast Orchestrator
+﻿# Stagefast-Orchestrator
 
-A staging environment orchestrator that enables instant, copy-on-write preview deployments using Docker and ZFS snapshots.
+> **StageFast** - Ephemeral preview environment orchestrator for Docker/Kubernetes workflows.
 
-## Features
+---
 
-- **Instant Previews**: Sub-second staging environment spin-up
-- **ZFS Integration**: Copy-on-write database snapshots
-- **Dynamic Routing**: Traefik-based automatic subdomain routing
-- **Redis State Management**: Centralized environment tracking
-- **Docker API Integration**: Programmatic container orchestration
+**Stagefast-Orchestrator** is a Go-based platform engineering tool enabling instant, copy-on-write preview deployments. It orchestrates Docker containers and ZFS snapshots to spin up full-stack staging environments in sub-seconds.
 
-## Architecture
+## 🏗 Architecture
 
-```
-┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│   Coordinator   │────▶│   Traefik Proxy  │────▶│  Preview Envs   │
-│   (Go Service)  │     │  (Dynamic Routes)│     │  (Containers)   │
-└─────────────────┘     └──────────────────┘     └─────────────────┘
-        │                        ▲
-        ▼                        │
-┌─────────────────┐     ┌────────┴────────┐
-│      Redis      │     │   Template DB   │
-│  (State Store)  │     │   (PostgreSQL)  │
-└─────────────────┘     └─────────────────┘
-```
+- **Coordinator (Go)**  : Manages environment lifecycle and snapshots.
+- **Proxy (Traefik)**   : Handles dynamic routing to ephemeral domains.
+- **State (Redis)**     : Tracks active environments.
 
-## Quick Start
+## 🛠 Tech Stack
+
+- **Language**        : Go
+- **Infrastructure**  : Docker API, ZFS
+- **Routing**         : Traefik v2
+- **Database**        : PostgreSQL (Templates) + Redis (State)
+
+## 🚀 Getting Started
 
 ```bash
-# Start all services
+# Start Platform
 docker-compose up -d
 
-# Create a preview environment
+# Provision Environment
 curl -X POST http://localhost:8080/preview \
-  -H "Content-Type: application/json" \
-  -d '{"branch": "feature-xyz", "commit": "abc123"}'
-
-# Access preview at: http://feature-xyz.preview.localhost
+  -d '{"branch": "feature-xyz", "commit": "latest"}'
 ```
 
-## Services
-
-| Service | Port | Description |
-|---------|------|-------------|
-| Coordinator | 8080 | Main API |
-| Traefik | 80/8080 | Reverse proxy + Dashboard |
-| Redis | 6379 | State store |
-| Template DB | 5432 | PostgreSQL source |
-
-## Tech Stack
-
-- **Go** orchestrator service
-- **Docker API** for container management
-- **Traefik v2** for dynamic routing
-- **Redis** for state management
-- **PostgreSQL** template database
+## 📄 License
+Proprietary
